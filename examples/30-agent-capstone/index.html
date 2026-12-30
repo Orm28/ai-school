@@ -1,0 +1,20 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>סוכן הספרייה</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f1;color:#173e3d;font:18px/1.7 Arial,sans-serif}main{max-width:720px;margin:auto;padding:24px}header,section{background:white;border:1px solid #c6d9d0;padding:22px;border-radius:18px;margin:12px 0}header{background:#194b45;color:white}h1,h2,p{margin:8px 0}label{display:block;font-weight:bold}textarea{width:100%;min-height:90px;padding:12px;border:1px solid #75958a;border-radius:10px;font:inherit}button{background:#116b63;color:white;padding:12px;border:0;border-radius:10px;font:inherit;font-weight:bold;cursor:pointer}button:disabled{opacity:.55}button:focus-visible,textarea:focus-visible{outline:3px solid #dc8529;outline-offset:3px}ul{padding-right:20px}.mode{font-size:14px;color:#48635c}@media(max-width:500px){main{padding:12px}}
+</style></head><body><main><header><h1>🤖 סוכן הספרייה</h1><p>שאלו על שעות, ספרים או אינטרנט. אפשר גם לבקש טיוטת פנייה — לא נשלחת פעולה אמיתית.</p></header><section><form id="form"><label for="q">שאלה</label><textarea id="q" required minlength="2" maxlength="500" placeholder="מתי הספרייה פתוחה?"></textarea><button id="send">הפעל סוכן</button></form></section><section aria-live="polite"><h2>תשובה</h2><p id="answer">טרם נשלחה שאלה.</p><p id="mode" class="mode"></p><h2>מקורות</h2><ul id="sources"></ul><h2>פעולות גלויות</h2><ul id="trace"></ul></section></main><script>
+const form=document.getElementById("form"),send=document.getElementById("send");
+function list(id,items){let el=document.getElementById(id);el.replaceChildren();for(let item of items){let li=document.createElement("li");li.textContent=item;el.append(li)}}
+form.addEventListener("submit",async e=>{
+ e.preventDefault();send.disabled=true;
+ document.getElementById("answer").textContent="מעבד…";document.getElementById("mode").textContent="";list("sources",[]);list("trace",[]);
+ try{
+  let r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:document.getElementById("q").value})});
+  if(!r.ok)throw Error("HTTP "+r.status);
+  let d=await r.json();
+  document.getElementById("answer").textContent=d.answer;
+  document.getElementById("mode").textContent="מצב: "+d.mode+" · סטטוס: "+d.status;
+  list("sources",d.sources.map(x=>x.id+" — "+x.text));
+  list("trace",d.trace.map(x=>x.step+" · "+(x.ok?"תקין":"לא נמצא")));
+ }catch(e){document.getElementById("answer").textContent="לא ניתן לקבל תשובה: "+e.message}
+ finally{send.disabled=false}
+});
+</script></body></html>
