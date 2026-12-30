@@ -1,0 +1,21 @@
+# Secrets / credentials
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+credentials.json
+service-account*.json
+# Node / Python
+node_modules/
+dist/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+# local data / IDE / OS
+qdrant_storage/
+.DS_Store
+Thumbs.db
+.vscode/
