@@ -1,0 +1,8 @@
+{
+  "name": "ai-school-06-llm",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "openai": "*"
+  }
+}

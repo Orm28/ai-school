@@ -1,0 +1,8 @@
+{
+  "name": "ai-school-08-vector-db",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "openai": "*"
+  }
+}

@@ -1,0 +1,11 @@
+# Portfolio
+- [ ] README setup
+- [ ] Architecture diagram
+- [ ] Synthetic data
+- [ ] Tests
+- [ ] Evaluation report
+- [ ] ACL / threat model
+- [ ] Mock mode without key
+- [ ] Observability
+- [ ] Deployment and rollback plan
+- [ ] Limitations

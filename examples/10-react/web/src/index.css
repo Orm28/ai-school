@@ -1,0 +1,1 @@
+*{box-sizing:border-box}body{margin:0;font:18px Arial,sans-serif;background:#f5f8f5;color:#173a34;padding:24px}button,input,textarea{font:inherit}button{cursor:pointer;padding:10px;background:#116b63;color:white;border:0;border-radius:8px}input,textarea{padding:10px;border:1px solid #9aacaa;border-radius:8px}label{display:block;margin-bottom:6px}main{max-width:780px;margin:auto}

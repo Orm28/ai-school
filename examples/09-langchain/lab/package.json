@@ -1,0 +1,10 @@
+{
+  "name": "ai-school-09-langchain",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@langchain/core": "*",
+    "@langchain/openai": "*",
+    "@langchain/textsplitters": "*"
+  }
+}
