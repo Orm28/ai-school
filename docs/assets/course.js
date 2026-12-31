@@ -6,3 +6,88 @@ function aiClassify(){const score=["aiOffer","aiLink","aiUrgent"].filter(id=>doc
 function agentLab(){const value=document.getElementById("agentTask").value;const cases={stock:["1. מטרה: מלאי","2. נבחר כלי stock (Moon)","3. תצפית: available","4. סיום עם תשובה"],hours:["1. מטרה: שעות","2. נבחר כלי hours","3. תצפית: 09:00–18:00","4. סיום"],unknown:["1. מטרה לא נתמכת","2. לא נבחר כלי","3. אין מספיק מידע"],blocked:["1. בקשת שינוי מלאי","2. delete_all אינו ברשימת הכלים","3. נחסם — אין שינוי"]};let out=document.getElementById("agentTrace");out.replaceChildren();for(const line of cases[value]){const p=document.createElement("p");p.textContent=line;out.append(p)}}
 
 function modelChoice(){const options={fast:"מודל מהיר: Luna / Helium / Haiku — מועמדים למדידת דיוק ומהירות.",reasoning:"מודל חשיבה מתקדם: Astra / Carbon / Fable או Opus — בדקו הצלחה ועלות.",multi:"מולטימודאלי: בדקו קטלוג Gemini, GPT ו-Claude לפי סוג הקלט המדויק.",local:"מודל מקומי מורשה: Llama, Gemma, Qwen, DeepSeek או Mistral; בדקו רישיון וחומרה.",embed:"מודל Embedding נפרד לייצוג וקטורי; השוו Recall ודיוק שליפה."};document.getElementById("modelChoiceOut").textContent=options[document.getElementById("modelTask").value];}
+
+// Guided navigation. Content stays readable if JavaScript is unavailable.
+(()=>{
+const sections=[...document.querySelectorAll('main > section')], lessons=sections.filter(s=>s.dataset.guidedLesson);
+const completeKey='ai-school-guided-complete-v1', resumeKey='ai-school-guided-resume-v1';
+const safeGet=(k,fallback)=>{try{return JSON.parse(localStorage.getItem(k))??fallback}catch{return fallback}};
+const safeSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let finished=new Set(safeGet(completeKey,[])), current=null, last=safeGet(resumeKey,'intro');
+const states=new Map(); const sidebar=document.querySelector('.sidebar'), navToggle=document.getElementById('navToggle');
+function updateDone(){
+ for(const item of document.querySelectorAll('[data-stage-ids]')){
+   const ids=item.dataset.stageIds.split(' '), count=ids.filter(id=>finished.has(id)).length;
+   item.querySelector('progress').value=count;item.querySelector('[data-stage-count]').textContent=count+' / '+ids.length+' שיעורים';
+ }
+ for(const s of document.querySelectorAll('[data-lesson-status],[data-nav-status]')){const uid=s.dataset.lessonStatus||s.dataset.navStatus;const lesson=document.getElementById(uid);const flags=lesson?[...lesson.querySelectorAll("[data-progress]")]:[];const completed=flags.filter(c=>c.checked).length;s.textContent=finished.has(uid)?'✓':flags.length?completed+"/"+flags.length:"";s.setAttribute('aria-label',finished.has(uid)?'השיעור סומן כהושלם':'')}
+ for(const b of document.querySelectorAll('[data-complete-lesson]')){const yes=finished.has(b.dataset.completeLesson);b.classList.toggle('done-mark',yes);b.setAttribute('aria-pressed',String(yes));b.textContent=yes?'סומן כהושלם ✓ — ביטול סימון':'סיימתי לקרוא/לתרגל ✓';}
+ const resume=document.getElementById('resumeLesson'); if(lessons.some(s=>s.id===last)){resume.href='#'+last;const title=document.querySelector('[data-nav-status="'+last+'"]')?.parentElement.firstElementChild.textContent;resume.textContent=last==='intro'?'המשך מהנקודה האחרונה':'המשך: '+(title||'שיעור אחרון');}
+}
+function setMode(sec,mode){
+ const practice=sec.querySelector('[data-lesson-pane="practice"]');
+ if(mode==='practice'&&!practice)mode='read';
+ for(const pane of sec.querySelectorAll('[data-lesson-pane]'))pane.hidden=pane.dataset.lessonPane!==mode;
+ for(const b of sec.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+}
+function setExercises(sec,page=0,all=false){
+ const items=[...sec.querySelectorAll('.exercise')],controls=sec.querySelector('.practice-controls');if(!controls)return;
+ const pages=Math.max(1,Math.ceil(items.length/3));page=Math.min(Math.max(page,0),pages-1);
+ states.set(sec.id,{page,all});items.forEach((el,i)=>el.hidden=!all&&(i<page*3||i>=page*3+3));
+ controls.querySelector('[data-practice-range]').textContent=all?'כל '+items.length+' התרגילים':(page*3+1)+'–'+Math.min(items.length,page*3+3)+' מתוך '+items.length;
+ controls.querySelector('[data-practice-prev]').disabled=all||page===0;
+ controls.querySelector('[data-practice-next]').disabled=all||page===pages-1;
+ controls.querySelector('[data-practice-all]').textContent=all?'הצגה בקבוצות':'כל התרגילים';
+}
+function show(){
+ let hash;try{hash=decodeURIComponent(location.hash.slice(1))}catch{hash='start'}
+ if(hash==='main')return;
+ const target=document.getElementById(hash||'start');
+ const sec=target?.closest('main > section')||document.getElementById('start');
+ sections.forEach(s=>s.hidden=s!==sec);current=sec;if(sec.dataset.guidedLesson){last=sec.id;safeSet(resumeKey,last)}
+ document.querySelectorAll('.sidebar nav a').forEach(a=>{const active=a.getAttribute('href')==='#'+sec.id;a.classList.toggle('active',active);if(active){a.setAttribute('aria-current','page');const group=a.closest('details');if(group)group.open=true}else a.removeAttribute('aria-current')});
+ if(sec.dataset.guidedLesson){
+  if(target?.closest('.exercise')){const idx=[...sec.querySelectorAll('.exercise')].indexOf(target.closest('.exercise'));setMode(sec,'practice');setExercises(sec,Math.floor(idx/3));}
+  else if(target&&target!==sec&&target.closest('[data-lesson-pane="practice"]')){setMode(sec,'practice');setExercises(sec,0);}
+  else {setMode(sec,sec.id.endsWith("-practice")?"practice":"read");setExercises(sec,0);}
+ }
+ sidebar.classList.remove('nav-open');navToggle?.setAttribute('aria-expanded','false');
+ updateDone();
+ if(target&&sec.contains(target)){let p=target.parentElement;while(p&&p!==sec){if(p.tagName==="DETAILS")p.open=true;p=p.parentElement}}
+ requestAnimationFrame(()=>{(target&&target!==sec&&sec.contains(target)?target:sec).scrollIntoView({block:'start',behavior:'instant'});});
+}
+for(const sec of lessons){
+ sec.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{setMode(sec,b.dataset.mode);if(b.dataset.mode==='practice'){const v=states.get(sec.id)||{page:0,all:false};setExercises(sec,v.page,v.all);if(b.classList.contains("practice-jump"))sec.querySelector(".lesson-switch")?.scrollIntoView({block:"start"})} }));
+ const c=sec.querySelector('.practice-controls');
+ if(c){
+  c.querySelector('[data-practice-prev]').addEventListener('click',()=>setExercises(sec,(states.get(sec.id)?.page||0)-1));
+  c.querySelector('[data-practice-next]').addEventListener('click',()=>{setExercises(sec,(states.get(sec.id)?.page||0)+1);c.scrollIntoView({block:'nearest'})});
+  c.querySelector('[data-practice-all]').addEventListener('click',()=>{const v=states.get(sec.id)||{page:0,all:false};setExercises(sec,v.page,!v.all)});
+ }
+ sec.querySelector('[data-complete-lesson]')?.addEventListener('click',()=>{if(finished.has(sec.id))finished.delete(sec.id);else finished.add(sec.id);safeSet(completeKey,[...finished]);updateDone()});
+}
+for(const story of document.querySelectorAll('[data-story]')){
+ const cards=[...story.querySelectorAll('[data-scene-step]')],prev=story.querySelector('[data-story-prev]'),next=story.querySelector('[data-story-next]'),status=story.querySelector('[data-story-status]');let active=0;
+ function paint(){cards.forEach((c,i)=>{c.classList.toggle('active',i===active);if(i===active)c.setAttribute('aria-current','step');else c.removeAttribute('aria-current')});prev.disabled=active===0;next.disabled=active===cards.length-1;status.textContent=(active+1)+' / '+cards.length+' · '+cards[active].querySelector('strong').textContent}
+ prev.addEventListener('click',()=>{active=Math.max(0,active-1);paint()});next.addEventListener('click',()=>{active=Math.min(cards.length-1,active+1);paint()});paint();
+}
+window.searchExercises=function(){
+ const q=document.getElementById('search').value.trim().toLowerCase(), out=document.getElementById('searchResults'), status=document.getElementById('searchStatus');
+ out.replaceChildren();out.hidden=!q;if(!q){status.textContent='';return}
+ let matches=[];
+ for(const sec of lessons){
+  const heading=sec.querySelector('h2')?.textContent||sec.id;
+  if(heading.toLowerCase().includes(q)||sec.id.includes(q))matches.push({id:sec.id,title:heading,sub:'שיעור'});
+  for(const ex of sec.querySelectorAll('.exercise')){if(ex.textContent.toLowerCase().includes(q)){matches.push({id:ex.id,title:ex.querySelector('h4')?.textContent||'תרגיל',sub:heading})}}
+ }
+ for(const m of matches.slice(0,30)){const a=document.createElement('a');a.href='#'+m.id;a.textContent=m.title;const small=document.createElement('small');small.textContent=m.sub;a.append(small);out.append(a)}
+ status.textContent=matches.length?matches.length+' תוצאות'+(matches.length>30?' (30 ראשונות)':''):'לא נמצאו תוצאות';
+};
+window.resetProgress=function(){if(confirm('לאפס את סימוני התרגילים והשיעורים?')){checks.forEach(c=>c.checked=false);progress();finished.clear();safeSet(completeKey,[]);updateDone()}};
+navToggle?.addEventListener('click',()=>{const opened=sidebar.classList.toggle('nav-open');navToggle.setAttribute('aria-expanded',String(opened))});
+document.body.classList.add('guided');
+window.addEventListener('hashchange',show);
+ document.querySelectorAll("[data-progress]").forEach(c=>c.addEventListener("change",updateDone));
+document.addEventListener('click',event=>{const a=event.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash){show()}});
+show();
+})();
